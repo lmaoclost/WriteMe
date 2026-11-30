@@ -157,7 +157,7 @@ describe("CalendarPage", () => {
     });
     mount(c);
     const grid = document.querySelector('[data-testid="cal-days"]') as HTMLElement;
-    expect(grid.style.gridTemplateColumns).toBe("repeat(5, minmax(0, 1fr))");
+    expect(grid.style.gridTemplateColumns.replace(/0px/g, "0")).toBe("repeat(5, minmax(0, 1fr))");
     // firstWeekday = 2 → 2 leading blanks; (5 - ((2+9) % 5)) % 5 = 4 trailing
     expect(screen.getAllByTestId("cal-blank")).toHaveLength(6);
   });

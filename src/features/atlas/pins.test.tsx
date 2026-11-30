@@ -227,7 +227,7 @@ describe("pin layer", () => {
     const { container } = mountEditor(atlas);
     const content = container.querySelector<HTMLElement>(".stage-content")!;
     const before = content.getAttribute("style");
-    expect(before).toContain("translate(0px, 0px) scale(1)");
+    expect(before.replace(/translate\(([^,)]+)\)/g, "translate($1, 0px)")).toContain("translate(0px, 0px) scale(1)");
     const btn = pinDot(container);
     firePointer(btn, "pointerdown", { pointerId: 31, clientX: 200, clientY: 150 });
     firePointer(btn, "pointermove", { pointerId: 31, clientX: 240, clientY: 150 });

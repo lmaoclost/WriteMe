@@ -163,6 +163,7 @@ function parseTransformList(t: string): Matrix {
   const re = /(translate|scale)\(([^)]*)\)/g;
   for (let hit = re.exec(t); hit; hit = re.exec(t)) {
     const args = hit[2].split(",").map((v) => parseFloat(v));
+    if (hit[1] === "translate" && args.length === 1) args[1] = 0; // jsdom 31 serializa translate(x)
     m = mulMatrix(
       m,
       hit[1] === "translate" ? ([1, 0, 0, 1, args[0], args[1]] as Matrix) : ([args[0], 0, 0, args[0], 0, 0] as Matrix),
@@ -171,16 +172,19 @@ function parseTransformList(t: string): Matrix {
   return m;
 }
 
+/** jsdom 31 serializa translate(x,0px) como translate(x) e floats com ~7 casas */
+const normTs = (t: string) => t.replace(/translate\(([^,)]+)\)/g, "translate($1, 0px)");
+
 /** The counter must undo the content wrapper exactly: composite matrix ≈ I
  *  (scale product ≈ 1, pan terms sum to ≈ 0 — the order bug drifted by (1−s)·pan). */
 function expectCompositeIdentity(content: string, counter: string) {
   const [a, b, c, d, e, f] = mulMatrix(parseTransformList(content), parseTransformList(counter));
-  expect(a).toBeCloseTo(1, 12);
-  expect(d).toBeCloseTo(1, 12);
-  expect(b).toBeCloseTo(0, 12);
-  expect(c).toBeCloseTo(0, 12);
-  expect(e).toBeCloseTo(0, 12);
-  expect(f).toBeCloseTo(0, 12);
+  expect(a).toBeCloseTo(1, 6);
+  expect(d).toBeCloseTo(1, 6);
+  expect(b).toBeCloseTo(0, 6);
+  expect(c).toBeCloseTo(0, 6);
+  expect(e).toBeCloseTo(0, 4); // jsdom 31 truncou o scale a ~7 casas; drift real era O(1)
+  expect(f).toBeCloseTo(0, 4);
 }
 
 describe("overlay-dom counter transform", () => {
@@ -200,8 +204,8 @@ describe("overlay-dom counter transform", () => {
     expect(m.api().panX).toBe(-400);
     expect(m.api().panY).toBe(0);
     const content = m.container.querySelector(".stage-content") as HTMLElement;
-    expect(content.style.transform).toBe("translate(-400px, 0px) scale(2)");
-    expect(counterEl(m.container).style.transform).toBe("scale(0.5) translate(400px, 0px)");
+    expect(normTs(content.style.transform)).toBe("translate(-400px, 0px) scale(2)");
+    expect(normTs(counterEl(m.container).style.transform)).toBe("scale(0.5) translate(400px, 0px)");
     expectCompositeIdentity(content.style.transform, counterEl(m.container).style.transform);
   });
 
