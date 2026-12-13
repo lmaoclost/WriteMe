@@ -50,8 +50,9 @@ describe("Field / Modal", () => {
     );
     const overlay = (container.ownerDocument as Document).querySelector("[data-slot='dialog-overlay']");
     expect(overlay).not.toBeNull();
-    // radix attaches its outside-press listener on a macrotask and defers
-    // the dismissal to the follow-up click; jsdom lacks PointerEvent → raw events
+    // radix registra o listener de outside-press numa macrotask e, desde o
+    // dismissable-layer 1.2.4, adia o dismissal para o click SUBSEQUENTE ao
+    // pointerdown (requisita macrotask entre os dois); jsdom sem PointerEvent → raw events
     await new Promise((resolve) => setTimeout(resolve, 0));
     const down = new Event("pointerdown", { bubbles: true, cancelable: true }) as
       Event & { pointerType: string; button: number };
@@ -59,7 +60,9 @@ describe("Field / Modal", () => {
     down.button = 0;
     const click = new Event("click", { bubbles: true, cancelable: true });
     (overlay as Element).dispatchEvent(down);
+    await new Promise((resolve) => setTimeout(resolve, 0));
     (overlay as Element).dispatchEvent(click);
+    await new Promise((resolve) => setTimeout(resolve, 10)); // o dismissal é deferido ao click
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
